@@ -12,6 +12,15 @@ Local-first web control plane for T-junction microdroplet VOF simulations.
 
 The browser does not simulate fluid physics directly. It submits parameters to a backend that runs OpenFOAM VOF, then serves the resulting artifacts.
 
+## Current Practical Status
+
+This repository is a private MVP control plane, not yet a fully self-contained SaaS product.
+
+- A new user can run the frontend and backend locally.
+- `dry-run` mode works as a lightweight validation path.
+- Real `openfoam` mode requires a prepared compute environment with Docker/OpenFOAM/ParaView/ffmpeg and the validated simulation runner scripts.
+- The intended production architecture is documented in [docs/deployment-architecture.md](docs/deployment-architecture.md).
+
 ## Local Development
 
 Backend:
