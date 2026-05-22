@@ -1,0 +1,59 @@
+# Microfluidic Simulation Web
+
+Local-first web control plane for T-junction microdroplet VOF simulations.
+
+## What This MVP Does
+
+- Collects water/GelMA flow, oil-flow sweep, chip dimensions, material properties, and rendering settings in a browser UI.
+- Creates simulation jobs through a FastAPI backend.
+- Calls the validated repository runner: `scripts/run_t_junction_ratio_sweep.py`.
+- Stores outputs under `outputs/research/2026-05/microfluidic-sim-web-jobs/<job-id>/`.
+- Returns generated videos, reports, summary JSON, and ParaView-readable case outputs.
+
+The browser does not simulate fluid physics directly. It submits parameters to a backend that runs OpenFOAM VOF, then serves the resulting artifacts.
+
+## Local Development
+
+Backend:
+
+```bash
+cd projects/microfluidic-sim-web
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --reload --port 8787
+```
+
+Frontend:
+
+```bash
+cd projects/microfluidic-sim-web/frontend
+npm install
+npm run dev
+```
+
+Open the frontend at `http://localhost:5173`.
+
+## Run Modes
+
+- `dry-run`: validates the request and records the exact command without launching OpenFOAM.
+- `openfoam`: runs the real local OpenFOAM/ParaView workflow. This can take time and requires the same Docker/Colima or local OpenFOAM setup used by the CLI workflow.
+
+## GitHub Management
+
+Recommended GitHub workflow:
+
+- Keep this project as a normal repository folder or split it into its own GitHub repo later.
+- Use PRs for frontend/backend changes.
+- Use CI for Python syntax/import checks and frontend builds.
+- Do not commit generated simulation outputs; keep them in `outputs/research/...` or external object storage.
+- For a server deployment, run the backend on a controlled workstation or cloud VM with Docker/OpenFOAM, and keep the frontend as a static Vite app.
+
+## Next Engineering Steps
+
+- Add a proper queue worker instead of background threads for multi-user runs.
+- Add authentication before exposing real compute.
+- Add object storage for MP4/VTK outputs.
+- Add a job cancellation endpoint.
+- Add real-time logs through WebSocket or server-sent events.
+- Add validated presets for common GelMA/oil formulations.

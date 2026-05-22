@@ -1,0 +1,7 @@
+.venv/
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+backend/__pycache__/
+local-runtime/jobs/*/
+!local-runtime/jobs/.gitkeep
