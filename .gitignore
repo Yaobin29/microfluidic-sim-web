@@ -5,3 +5,10 @@ frontend/*.tsbuildinfo
 backend/__pycache__/
 local-runtime/jobs/*/
 !local-runtime/jobs/.gitkeep
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
