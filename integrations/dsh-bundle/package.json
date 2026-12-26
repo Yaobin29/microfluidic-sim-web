@@ -1,0 +1,10 @@
+{
+  "name": "@c2c/dsh-microfluidic-sim",
+  "version": "0.1.0",
+  "description": "Microfluidic T-junction simulation for DeepSeek Harness: connects the mfsim MCP server.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "files": ["cordis.patch.yml", "README.md"],
+  "engines": { "dsh": ">=0.3.0-rc.4 <0.4.0" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

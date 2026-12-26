@@ -1,0 +1,14 @@
+# Microfluidic simulation bundle layer.
+# Registers the mfsim MCP server with the Host's MCP manager. Its tools are
+# global, so every agent preset sees them, including the Clinical-to-Chip preset.
+# The command comes from `pip install -e "/path/to/microfluidic-sim-web[mcp]"`;
+# override `command` or `env` (MFSIM_REPO_ROOT, MFSIM_JOBS_ROOT, MFSIM_OUTPUT_ROOT)
+# from the profile patch by row id.
+- insert:
+    - id: mfsim-mcp-server
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      config:
+        serverName: microfluidic-sim
+        transport: stdio
+        command: mfsim-mcp
+        args: []
