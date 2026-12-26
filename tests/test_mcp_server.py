@@ -41,6 +41,8 @@ async def _session_run(tmp: Path) -> dict:
                 "describe": await call("microfluidic_describe_parameters", {}),
                 "invalid": await call("microfluidic_validate_request", {"request": {"water_flow_ul_min": -1}}),
                 "submit": await call("microfluidic_submit_job", {"request": {"run_mode": "dry-run"}}),
+                "default_validate": await call("microfluidic_validate_request", {"request": {}}),
+                "default_submit": await call("microfluidic_submit_job", {"request": {}}),
             }
 
 
@@ -53,3 +55,5 @@ def test_mcp_tools(tmp_path: Path) -> None:
     assert out["invalid"]["errors"][0]["field"] == "water_flow_ul_min"
     assert out["submit"]["submitted"] is True
     assert out["submit"]["job"]["status"] == "dry-run"
+    assert out["default_validate"]["request"]["run_mode"] == "dry-run"
+    assert out["default_submit"]["job"]["status"] == "dry-run"

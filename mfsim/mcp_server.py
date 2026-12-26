@@ -58,16 +58,25 @@ def microfluidic_describe_parameters() -> dict[str, Any]:
     return {"server_version": __version__, "parameters": _describe(SimulationRequest)}
 
 
+def _with_mcp_defaults(request: dict[str, Any]) -> dict[str, Any]:
+    """Default run_mode to 'dry-run' so an agent never starts OpenFOAM by omission."""
+
+    if isinstance(request, dict) and "run_mode" not in request:
+        return {**request, "run_mode": "dry-run"}
+    return request
+
+
 @MCP.tool()
 def microfluidic_validate_request(request: dict[str, Any]) -> dict[str, Any]:
     """Check a simulation request without running it.
 
-    Omitted fields take their defaults. Returns the complete normalized request, or the
+    Omitted fields take their defaults, except run_mode, which defaults to 'dry-run' here.
+    Returns the complete normalized request, or the
     list of fields that are out of range with the reason.
     """
 
     try:
-        normalized = SimulationRequest.model_validate(request)
+        normalized = SimulationRequest.model_validate(_with_mcp_defaults(request))
     except ValidationError as exc:
         return {"valid": False, "errors": _errors(exc)}
     return {"valid": True, "request": normalized.model_dump()}
@@ -79,11 +88,11 @@ def microfluidic_submit_job(request: dict[str, Any]) -> dict[str, Any]:
 
     run_mode 'dry-run' records the job and its runner command without computing anything.
     run_mode 'openfoam' starts a real OpenFOAM run in the background; it needs a prepared
-    compute environment and can take a long time. Poll microfluidic_get_job for its status.
+    compute environment and can take a long time. Omitted run_mode means 'dry-run'. Poll microfluidic_get_job for its status.
     """
 
     try:
-        payload = SimulationRequest.model_validate(request)
+        payload = SimulationRequest.model_validate(_with_mcp_defaults(request))
     except ValidationError as exc:
         return {"submitted": False, "errors": _errors(exc)}
     store = JobStore()
