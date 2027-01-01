@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -53,7 +53,13 @@ class JobNotFound(LookupError):
     """No job with the requested id exists in the jobs root."""
 
 
-class GeometrySpec(BaseModel):
+class _StrictModel(BaseModel):
+    """Reject unknown fields, so a misspelled parameter never silently runs with its default."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GeometrySpec(_StrictModel):
     depth_mm: float = Field(0.3, gt=0.05, le=2.0)
     water_reservoir_xmin_mm: float = Field(-2.0, ge=-10.0, lt=-0.1)
     water_reservoir_xmax_mm: float = Field(-0.6, ge=-5.0, le=-0.05)
@@ -72,7 +78,7 @@ class GeometrySpec(BaseModel):
         return value
 
 
-class MaterialSpec(BaseModel):
+class MaterialSpec(_StrictModel):
     gelma_wt_percent: float = Field(5.0, ge=0.0, le=30.0)
     sigma_n_m: float = Field(0.008, gt=0.0001, le=0.1)
     contact_angle_deg: float = Field(110.0, ge=0.0, le=180.0)
@@ -82,14 +88,14 @@ class MaterialSpec(BaseModel):
     oil_kinematic_viscosity: float = Field(3.198090692124105e-5, gt=1.0e-7, le=1.0e-3)
 
 
-class RenderSpec(BaseModel):
+class RenderSpec(_StrictModel):
     aspect_ratio: Literal["16:9", "4:3"] = "16:9"
     fps: int = Field(24, ge=12, le=60)
     comparison_duration_s: float = Field(6.0, ge=2.0, le=30.0)
     single_case_duration_s: float = Field(3.0, ge=1.0, le=20.0)
 
 
-class SimulationRequest(BaseModel):
+class SimulationRequest(_StrictModel):
     title: str = Field("T-junction ratio sweep", min_length=1, max_length=120)
     water_flow_ul_min: float = Field(20.0, gt=0.1, le=500.0)
     oil_flows_ul_min: list[float] = Field(default_factory=lambda: [60, 90, 120, 150, 180, 220])
@@ -141,7 +147,14 @@ class JobStore:
 
     def write_job(self, job: dict) -> None:
         self.job_dir(job["id"]).mkdir(parents=True, exist_ok=True)
-        self.job_state_path(job["id"]).write_text(json.dumps(job, indent=2) + "\n")
+        path = self.job_state_path(job["id"])
+        # Write aside and rename, so a concurrent reader sees the old or the new state, never a partial file.
+        temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            temp.write_text(json.dumps(job, indent=2) + "\n")
+            os.replace(temp, path)
+        finally:
+            temp.unlink(missing_ok=True)
 
     def list_jobs(self) -> list[dict]:
         self.paths.jobs_root.mkdir(parents=True, exist_ok=True)
@@ -274,7 +287,15 @@ class JobStore:
             return
         try:
             with log_path.open("w") as log:
-                subprocess.run(command, cwd=self.paths.repo_root, check=True, stdout=log, stderr=subprocess.STDOUT)
+                # The MCP server's stdin carries the protocol; a runner that inherits it would swallow messages.
+                subprocess.run(
+                    command,
+                    cwd=self.paths.repo_root,
+                    check=True,
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                )
             job.update({"status": "succeeded", "finished_at": now_iso(), "artifacts": self.collect_artifacts(job_id)})
         except subprocess.CalledProcessError as exc:
             job.update({"status": "failed", "finished_at": now_iso(), "error": str(exc), "log_path": str(log_path)})

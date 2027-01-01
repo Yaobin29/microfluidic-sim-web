@@ -5,7 +5,7 @@ DeepSeek Harness bundle for the T-junction microdroplet simulation. It adds one 
 | Tool | Use |
 |---|---|
 | `microfluidic_describe_parameters` | Every parameter with its default and allowed range, for explaining choices to a first-time user |
-| `microfluidic_validate_request` | Check a request without running it; returns the normalized request or the out-of-range fields |
+| `microfluidic_validate_request` | Check a request without running it; returns the normalized request or the unknown and out-of-range fields |
 | `microfluidic_submit_job` | Submit a job; `dry-run` records the runner command only, `openfoam` starts a real run in the background |
 | `microfluidic_get_job` | One job's status, request, command and artifacts |
 | `microfluidic_list_jobs` | All jobs, newest first |

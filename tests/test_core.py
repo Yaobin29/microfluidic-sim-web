@@ -1,9 +1,10 @@
+import threading
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from mfsim.core import JobNotFound, JobStore, SimPaths, SimulationRequest
+from mfsim.core import RUNNER_SCRIPT, JobNotFound, JobStore, SimPaths, SimulationRequest
 
 
 @pytest.fixture
@@ -51,3 +52,47 @@ def test_paths_from_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     paths = resolve_paths()
     assert paths.jobs_root == (tmp_path / "j").resolve()
     assert paths.output_root == (tmp_path / "r" / "outputs" / "research" / "2026-05" / "microfluidic-sim-web-jobs").resolve()
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"oil_flow_ul_min": [300]},
+        {"geometry": {"depth": 0.2}},
+        {"material": {"gelma_percent": 10}},
+        {"render": {"frames": 30}},
+    ],
+)
+def test_unknown_fields_are_rejected(payload: dict) -> None:
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        SimulationRequest.model_validate(payload)
+
+
+def test_job_file_is_never_read_half_written(store: JobStore) -> None:
+    job = {"id": "abc", "status": "running", "padding": "x" * 200_000}
+    store.write_job(job)
+    done = threading.Event()
+
+    def rewrite() -> None:
+        try:
+            for _ in range(200):
+                store.write_job(job)
+        finally:
+            done.set()
+
+    writer = threading.Thread(target=rewrite)
+    writer.start()
+    try:
+        while not done.is_set():
+            assert store.read_job("abc") == job
+    finally:
+        writer.join()
+    assert [path.name for path in store.job_dir("abc").iterdir()] == ["job.json"]
+
+
+def test_runner_failure_is_recorded(store: JobStore) -> None:
+    runner = store.paths.repo_root / RUNNER_SCRIPT
+    runner.parent.mkdir(parents=True)
+    runner.write_text("raise SystemExit(3)")
+    job = store.create_job(SimulationRequest(run_mode="openfoam"), background=False)
+    assert job["status"] == "failed"

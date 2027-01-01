@@ -71,8 +71,8 @@ def microfluidic_validate_request(request: dict[str, Any]) -> dict[str, Any]:
     """Check a simulation request without running it.
 
     Omitted fields take their defaults, except run_mode, which defaults to 'dry-run' here.
-    Returns the complete normalized request, or the
-    list of fields that are out of range with the reason.
+    Returns the complete normalized request, or the list of fields that are
+    unknown or out of range with the reason.
     """
 
     try:
