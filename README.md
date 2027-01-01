@@ -58,6 +58,19 @@ Recommended GitHub workflow:
 - Do not commit generated simulation outputs; keep them in `outputs/research/...` or external object storage.
 - For a server deployment, run the backend on a controlled workstation or cloud VM with Docker/OpenFOAM, and keep the frontend as a static Vite app.
 
+## Agent plugin (MCP)
+
+`mfsim/` holds the request models and job store shared by the FastAPI backend and an MCP server. Install the package and run the server over stdio:
+
+```bash
+pip install -e ".[mcp]"
+mfsim-mcp
+```
+
+`MFSIM_REPO_ROOT` (directory containing `scripts/run_t_junction_ratio_sweep.py`), `MFSIM_JOBS_ROOT` and `MFSIM_OUTPUT_ROOT` override the default paths. The DeepSeek Harness bundle that connects this server is in [`integrations/dsh-bundle`](integrations/dsh-bundle/README.md).
+
+Tests: `pip install -e ".[dev]" && python -m pytest -q`.
+
 ## Next Engineering Steps
 
 - Add a proper queue worker instead of background threads for multi-user runs.

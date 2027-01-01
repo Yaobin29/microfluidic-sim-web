@@ -12,3 +12,6 @@ local-runtime/jobs/*/
 !.dev.vars.example
 .env*
 !.env.example
+.pytest_cache/
+*.egg-info/
+__pycache__/
